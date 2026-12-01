@@ -319,3 +319,100 @@ Forocoches (motor y política).
 Se crearon las plantillas `anotador_1_ampliacion.csv` y
 `anotador_2_ampliacion.csv` para que los dos anotadores evalúen los 75 textos
 nuevos con el mismo esquema del Hito 2.
+
+### Matriz de confusión y analítica comparativa
+
+Secciones 6–10 de `03_ampliacion.ipynb`. Las figuras se guardan en `figures/`
+y las tablas en `data/hito2/` (`comparativa_modelos_noticias.csv`,
+`comparativa_fuentes.csv`, `intervalos_evaluacion.csv`,
+`predicciones_llm_tfidf.csv`).
+
+**Modelo generativo frente a la categoría real (50 noticias).** Con la etiqueta
+del dataset original, el modelo acierta **41 de 50 (82 %)**, con F1 macro de
+0,79 (`matriz_confusion_llm_noticias.png`). Los 9 errores se concentran en
+`economy` (0 de 3 aciertos: dos noticias sobre consejeros o ministros se
+clasifican como `politics` y una sobre la ministra de Sanidad como
+`medicine`), `tech` (3 errores, p. ej. un reloj deportivo → `sport`) y
+`military` (2 noticias de industria de defensa → `tech`). Varios de estos
+«errores» son defendibles: la etiqueta del dataset refleja la sección del
+periódico de origen, no siempre el tema principal del texto.
+
+**Los anotadores no detectaron los errores reales.** Al cruzar su juicio con la
+etiqueta real (`anotadores_vs_etiqueta_real.png`):
+
+| | Acuerdo con la etiqueta | Errores reales detectados (de 9) | Aciertos marcados como error |
+|---|---|---|---|
+| Anotador 1 | 72 % | 1 | 6 |
+| Anotadora 2 | 82 % | 0 | 0 |
+
+La anotadora 2 aceptó todas las categorías de las noticias, y el anotador 1
+marcó como incorrectas 7, de las que solo 1 lo era según la etiqueta. Esto
+confirma la conclusión del Hito 2 sobre la baja fiabilidad de la anotación
+y muestra que el «86 % de categorías correctas» en noticias sobrestima la
+calidad real (82 %).
+
+**Comparativa con un clasificador clásico.** Se entrenó TF-IDF (unigramas y
+bigramas) + regresión logística con las noticias del corpus, sin las 50 de la
+muestra:
+
+| Sistema | Exactitud | F1 macro |
+|---|---|---|
+| Generativo (Claude), 50 noticias | 82 % | 0,79 |
+| TF-IDF + LR, mismas 50 noticias | 92 % | 0,92 |
+| TF-IDF + LR, test de 400 noticias | 93 % | 0,93 |
+
+En las noticias, el clasificador supervisado supera al modelo generativo
+(acierta 6 noticias que el LLM falla y falla solo 1 que el LLM acierta). La
+diferencia no es significativa con 50 textos (McNemar exacta, p = 0,125),
+pero es coherente: el clasificador aprende las convenciones de etiquetado del
+propio dataset (por ejemplo, que una noticia sobre un ministro de Agricultura
+va en `economy`), mientras que el LLM clasifica por el tema aparente.
+
+**Comparativa entre fuentes.** Fuera de las noticias no hay etiqueta real, así
+que se usan indicadores sin anotación (`comparativa_fuentes.png`):
+
+| Fuente | Categoría más frecuente | Concentración top-1 | Entropía (bits) | Acuerdo LLM–TF-IDF | Confianza TF-IDF |
+|---|---|---|---|---|---|
+| news | religion | 14 % | 3,43 | 86 % | 0,65 |
+| wikihow | medicine | 24 % | 2,80 | 44 % | 0,24 |
+| reddit | economy | 36 % | 2,61 | 36 % | 0,18 |
+| foro | politics | 28 % | 2,55 | 56 % | 0,28 |
+| blog | play | 36 % | 2,70 | 40 % | 0,21 |
+
+- Las noticias se reparten casi uniformemente entre las 12 categorías
+  (entropía 3,43 sobre un máximo de 3,58). Todas las demás fuentes concentran
+  más los textos en una categoría comodín, lo que confirma con más fuentes el
+  problema de taxonomía detectado con WikiHow.
+- El clasificador entrenado con noticias pierde confianza en cuanto cambia el
+  tipo de texto (0,65 → 0,18–0,28) y coincide con el LLM en menos de la mitad
+  de los casos en WikiHow, Reddit y blogs. Un clasificador supervisado solo es
+  fiable dentro del dominio en que se entrenó; para páginas web variadas, el
+  modelo generativo es más robusto, aunque en noticias rinda algo menos.
+- Los foros son la fuente nueva más parecida a las noticias (56 % de acuerdo),
+  porque muchos hilos de Forocoches comentan actualidad política o de motor.
+
+**Acuerdo entre anotadores e intervalos de confianza.** Las matrices de
+confusión anotador 1 × anotadora 2 (`matrices_acuerdo_anotadores.png`)
+muestran de dónde sale la Kappa baja: en noticias la anotadora 2 marcó todo
+como correcto, de modo que los 7 desacuerdos están en una sola casilla. Con
+intervalos al 95 % por bootstrap (`intervalos_por_fuente.png`), la diferencia
+en categorías correctas entre noticias (86 %, IC 76–94 %) y WikiHow (72 %,
+IC 58–84 %) es apreciable pero los intervalos se solapan, y el encaje medio es
+prácticamente igual (1,91 frente a 1,89). Cuando se completen las anotaciones
+de los 75 textos nuevos, el notebook las incluirá en estas tablas.
+
+**Conclusiones de las mejoras.**
+
+- La etiqueta real de las noticias permite medir la clasificación sin depender
+  de los anotadores, y muestra que la evaluación humana del Hito 2 no
+  detectaba los errores. Para próximas rondas conviene incluir siempre
+  algunos casos con etiqueta conocida para controlar la calidad de la
+  anotación.
+- Ningún sistema es mejor en todo: el clasificador clásico gana dentro del
+  dominio periodístico y el generativo generaliza mejor a otros tipos de
+  página. Una opción razonable sería combinarlos, usando el TF-IDF cuando su
+  confianza sea alta y el LLM en el resto de casos.
+- Con cinco fuentes, la concentración en categorías comodín aparece en todas
+  menos en las noticias. La taxonomía periodística es el principal límite del
+  sistema, y ampliarla (hogar, viajes, educación, empleo, relaciones) es la
+  mejora más clara.

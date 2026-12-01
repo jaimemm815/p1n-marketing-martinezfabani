@@ -35,9 +35,17 @@ obteniendo el siguiente mapeo:
 ├── data/
 │   ├── raw/          # Corpus original (train-00000-of-00001.parquet)
 │   ├── processed/    # Datos derivados (SpanishNewsClassification.xlsx)
-│   └── sample/       # Muestra de 20 documentos para inspección rápida
+│   ├── sample/       # Muestra de 20 documentos para inspección rápida
+│   └── hito2/        # Corpus ampliado, muestras, respuestas, anotaciones y resultados
+│       └── fuentes/  # Textos de Reddit, foros y blogs (scripts/descargar_fuentes.py)
+├── figures/          # Matrices de confusión y gráficos de 03_ampliacion.ipynb
 ├── notebooks/
-│   └── 01_hito1.ipynb   # EDA, preprocesamiento y análisis TF-IDF
+│   ├── 01_hito1.ipynb       # EDA, preprocesamiento y análisis TF-IDF
+│   ├── 02_hito2.ipynb       # Generación de anuncios con IA y evaluación humana
+│   ├── 03_ampliacion.ipynb  # Más fuentes, dataset ampliado, matrices de confusión y comparativas
+│   └── contexto.py          # Prompt y extracción de campos compartidos
+├── scripts/
+│   └── descargar_fuentes.py # Descarga y limpieza de Reddit, foros y blogs
 ├── bitacora.md       # Registro cronológico de decisiones del proyecto
 ├── requirements.txt  # Dependencias con versiones fijadas
 └── README.md
@@ -75,6 +83,28 @@ jupyter lab
 Abrir `notebooks/01_hito1.ipynb` y ejecutar las celdas en orden. El notebook lee
 el corpus desde `data/raw/` mediante rutas relativas, por lo que no requiere
 configuración adicional.
+
+Los notebooks `02_hito2.ipynb` y `03_ampliacion.ipynb` funcionan sin API key
+(modo `manual`, con las respuestas ya generadas en `data/hito2/`). Para volver
+a descargar las fuentes de Reddit, foros y blogs:
+
+```bash
+python scripts/descargar_fuentes.py
+```
+
+## Fuentes del corpus ampliado
+
+| Fuente | Dataset (Hugging Face) | Documentos |
+|---|---|---|
+| Noticias | `mteb/SpanishNewsClassification` | 2.048 |
+| WikiHow | artículos de es.wikihow.com | 500 |
+| Reddit | `Maverz/reddit-hispano-mundial-2026` | 258 |
+| Foros | `mateo-19182/forocoches-threads-v3` | 300 |
+| Blogs | `HuggingFaceFW/fineweb-2` (`spa_Latn`, dominios de blog) | 300 |
+
+Los resultados de la ampliación (matriz de confusión frente a la categoría
+real, comparativa con un clasificador TF-IDF y comparativa entre fuentes) se
+resumen en `bitacora.md`.
 
 ## Metodología
 

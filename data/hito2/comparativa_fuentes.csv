@@ -1,0 +1,6 @@
+source_type,n_textos,categorias_distintas,categoria_mas_frecuente,concentracion_top1_pct,entropia_bits,acuerdo_llm_tfidf_pct,confianza_tfidf_media
+news,50,12,religion,14.0,3.4339,86.0,0.6492
+wikihow,50,9,medicine,24.0,2.7975,44.0,0.2373
+reddit,25,8,economy,36.0,2.6081,36.0,0.1811
+foro,25,7,politics,28.0,2.5486,56.0,0.2816
+blog,25,9,play,36.0,2.7027,40.0,0.2116

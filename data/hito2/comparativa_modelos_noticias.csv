@@ -1,0 +1,4 @@
+,exactitud_pct,f1_macro
+"Generativo (Claude), 50 noticias",82.0,0.7858
+"TF-IDF + LR, mismas 50 noticias",92.0,0.9237
+"TF-IDF + LR, test (400 noticias)",93.0,0.9312

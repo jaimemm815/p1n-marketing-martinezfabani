@@ -1,0 +1,4 @@
+fuente,n,categoria_ok_pct,ic95_inf,ic95_sup,encaje_medio,encaje_ic95_inf,encaje_ic95_sup
+news,50,86.0,76.0,94.0,1.91,1.86,1.96
+wikihow,50,72.0,58.0,84.0,1.89,1.81,1.95
+total,100,79.0,70.0,87.0,1.9,1.855,1.935
