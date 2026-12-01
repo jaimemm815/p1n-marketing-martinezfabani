@@ -236,3 +236,31 @@ Ningún anuncio recibió un 0 en encaje de ninguno de los dos anotadores.
   desacuerdos.
 - Los anuncios se generaron con Claude en modo manual, sin API, y los
   anotadores conocían el diseño del sistema.
+
+## 1 de diciembre de 2026 — Mejoras tras el Hito 2
+
+### Más variedad de fuentes
+
+Fuera del texto periodístico, el corpus solo tenía WikiHow, un único tipo de
+página (guías prácticas con un estilo muy homogéneo). Para acercarse a lo que
+encuentra un sistema de publicidad contextual real se añadieron tres fuentes
+nuevas, todas en español y públicas en Hugging Face:
+
+| Fuente | Dataset | Contenido | Textos |
+|---|---|---|---|
+| `reddit` | `Maverz/reddit-hispano-mundial-2026` | posts de texto (título + cuerpo) de r/argentina, r/chile, r/mexico, r/Colombia y r/spain | 258 |
+| `foro` | `mateo-19182/forocoches-threads-v3` | título y primer mensaje de hilos de Forocoches (2003–2025) | 300 |
+| `blog` | `HuggingFaceFW/fineweb-2` (`spa_Latn`) | páginas de Blogspot, WordPress y otros blogs del rastreo web | 300 |
+
+El script `scripts/descargar_fuentes.py` descarga y limpia los textos (quita
+URLs y marcas de Markdown) y aplica los mismos filtros a las tres fuentes:
+idioma español (`langdetect`), entre 80 y 700 palabras, sin duplicados y sin
+contenido para adultos. Para evitar que un mismo origen domine, se limita a
+60 posts por subreddit y a 2 páginas por dominio de blog (las 300 páginas de
+blog proceden de 300 dominios distintos). En Reddit solo 258 posts superan los
+filtros (la mayoría de posts son enlaces o tienen muy poco texto). Los
+resultados están en `data/hito2/fuentes/`.
+
+Estas fuentes introducen registros que no había en el corpus: lenguaje
+coloquial y regional (Reddit, Forocoches), opiniones y consultas personales,
+y páginas comerciales o institucionales con formato de blog.
