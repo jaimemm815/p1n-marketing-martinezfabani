@@ -264,3 +264,58 @@ resultados están en `data/hito2/fuentes/`.
 Estas fuentes introducen registros que no había en el corpus: lenguaje
 coloquial y regional (Reddit, Forocoches), opiniones y consultas personales,
 y páginas comerciales o institucionales con formato de blog.
+
+### Dataset ampliado
+
+El nuevo notebook `notebooks/03_ampliacion.ipynb` construye
+`data/hito2/corpus_ampliado.csv` con las cinco fuentes:
+
+| Fuente | Documentos | Orígenes distintos | Palabras (mediana) |
+|---|---|---|---|
+| news | 2.048 | 1 | 539 |
+| wikihow | 500 | 1 | 367 |
+| reddit | 258 | 5 subreddits | 155 |
+| foro | 300 | 13 años de Forocoches | 455 |
+| blog | 300 | 300 dominios | 286 |
+| **Total** | **3.406** | | 446 |
+
+Para las noticias se recupera también su **categoría real** (columna
+`category`) cruzando el texto con el parquet original, lo que permitirá
+construir matrices de confusión.
+
+La **muestra de evaluación** pasa de 100 a 175 textos: se añaden 25 de cada
+fuente nueva (ids 101–175, `muestra_ampliacion.csv`). Antes del muestreo se
+excluyen los textos con contenido sexual explícito mediante una lista breve de
+términos (39 textos), porque no son páginas donde se colocaría publicidad.
+Aun así quedan textos poco aptos para anunciantes (insultos, polémicas
+políticas), que se mantienen por ser representativos de foros reales.
+
+La generación se hizo igual que en el Hito 2: modo manual con Claude
+(Opus 5.5) en una sesión interactiva y el mismo `crear_prompt`, que ahora se
+importa de `notebooks/contexto.py` para no duplicarlo. Las 75 respuestas
+(`respuestas_manuales_ampliacion.csv`) tienen el formato esperado y una
+categoría válida, con anuncios de 14 a 26 palabras. El resultado conjunto está
+en `muestra_generada_ampliada.csv`.
+
+Distribución de las categorías generadas en las fuentes nuevas:
+
+| Categoría | reddit | foro | blog |
+|---|---|---|---|
+| play | 5 | 5 | 9 |
+| economy | 9 | 3 | 4 |
+| politics | 3 | 7 | 1 |
+| motor | 1 | 5 | 1 |
+| fashion | 0 | 0 | 4 |
+| tech | 2 | 1 | 2 |
+| sport | 2 | 3 | 0 |
+| otras | 3 | 1 | 4 |
+
+Se repite el patrón de WikiHow: cuando el tema no está en la taxonomía, el
+modelo recurre a categorías comodín. En Reddit, `economy` recoge consultas
+sobre vivienda, deudas, estudios y empleo; en blogs, `play` recoge música,
+poesía, teatro y diarios personales. Los foros reflejan el perfil de
+Forocoches (motor y política).
+
+Se crearon las plantillas `anotador_1_ampliacion.csv` y
+`anotador_2_ampliacion.csv` para que los dos anotadores evalúen los 75 textos
+nuevos con el mismo esquema del Hito 2.

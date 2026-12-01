@@ -9,5 +9,8 @@
 # Descargas intermedias de scripts/descargar_fuentes.py
 data/cache/
 
+# Caché de Python
+__pycache__/
+
 # Checkpoints de Jupyter
 .ipynb_checkpoints/
