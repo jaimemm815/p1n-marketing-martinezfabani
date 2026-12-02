@@ -539,3 +539,21 @@ También disminuye el acuerdo entre TF-IDF y Claude fuera de las noticias.
 Esto sugiere que un modelo supervisado entrenado únicamente con noticias pierde seguridad cuando cambia el tipo de contenido.
 
 No obstante, al no disponer de una etiqueta real para todas las fuentes externas, este análisis no permite
+### Reparto del trabajo
+
+**Jaime**
+- ampliación del corpus con Reddit, Forocoches y blogs;
+- desarrollo del notebook de ampliación y analítica comparativa;
+- implementación del baseline TF-IDF + Regresión Logística;
+- matrices de confusión, comparación entre modelos y pruebas estadísticas;
+- participación como anotador 1.
+
+**Isabella**
+- participación como anotadora 2;
+- evaluación de los textos de la ampliación;
+- revisión de resultados y documentación del proyecto final;
+- creación de la guía de anotación y de la model card;
+- actualización del README y de la bitácora;
+- preparación e interpretación de los resultados para la presentación final.
+
+Ambos integrantes participaron en la definición del problema de marketing, la discusión de los resultados y las decisiones metodológicas del proyecto.
