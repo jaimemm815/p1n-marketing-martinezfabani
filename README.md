@@ -1,14 +1,36 @@
-# Publicidad contextual basada en PLN
+# # Publicidad contextual basada en PLN
 
-Práctica 1 — Marketing · CUNEF Universidad
+Práctica 1 — Marketing
 
-Sistema de publicidad contextual que analiza el contenido textual de una página
-web y permite recomendar publicidad relacionada con su temática. Este primer
-hito cubre la selección del corpus, el análisis exploratorio, el pipeline de
-preprocesamiento y una primera caracterización léxica de las categorías.
+Este proyecto desarrolla un sistema de publicidad contextual basado en PLN que analiza el contenido textual de una página web para asignarle una categoría temática y generar un anuncio relacionado, sin utilizar datos personales ni historial de navegación del usuario.
+
+El proyecto ha evolucionado en tres etapas:
+
+- **Hito 1:** comprobamos si los textos contenían suficiente señal temática para distinguir contextos usando preprocesamiento y TF-IDF.
+- **Hito 2:** añadimos WikiHow, incorporamos un modelo generativo para asignar categorías y generar anuncios, y evaluamos los resultados con dos anotadores humanos.
+- **Hito final:** ampliamos el corpus con Reddit, Forocoches y blogs, comparamos el modelo generativo con un modelo base clásico, añadimos matrices de confusión, métricas por fuente y análisis estadístico.
+
+La pregunta de marketing que guía el proyecto es:
+
+**¿Podemos mostrar publicidad relevante según el contenido de una página web, sin necesidad de utilizar información personal del usuario?**
 
 ## Corpus
+## Corpus
 
+El corpus final contiene **3.406 documentos en español** procedentes de cinco tipos de fuente:
+
+| Fuente | Documentos |
+|---|---:|
+| Noticias | 2.048 |
+| WikiHow | 500 |
+| Reddit | 258 |
+| Forocoches | 300 |
+| Blogs | 300 |
+| **Total** | **3.406** |
+
+La unidad de análisis es el documento completo.
+
+La ampliación del corpus permite comprobar si el sistema generaliza más allá del dominio periodístico y se acerca mejor a la variedad de páginas que existiría en un entorno real de publicidad contextual.
 - **Dataset:** [`mteb/SpanishNewsClassification`](https://huggingface.co/datasets/mteb/SpanishNewsClassification) (Hugging Face)
 - **Volumen:** 2.048 documentos en español
 - **Unidad de análisis:** documento completo
@@ -171,6 +193,31 @@ clasificación temática automática.
   `of`) y tokens anómalos (`|`), indicio de documentos no normalizados.
 - **Granularidad:** las 12 categorías son amplias; la publicidad contextual
   real suele requerir una taxonomía más fina.
+
+
+#### Resultados finales
+
+En las 50 noticias de la muestra de evaluación, donde existe una categoría real del dataset, se compararon dos sistemas:
+
+| Sistema | Exactitud | F1 macro |
+|---|---:|---:|
+| Modelo generativo Claude | 82 % | 0,79 |
+| TF-IDF + Regresión Logística | 92 % | 0,92 |
+
+El clasificador clásico obtiene mejores resultados dentro del dominio periodístico, aunque la diferencia entre ambos sistemas no resulta estadísticamente significativa con la muestra de 50 noticias (McNemar, p = 0,125).
+
+Fuera del dominio de noticias, la confianza del clasificador TF-IDF disminuye claramente y aumenta el desacuerdo con el modelo generativo. Esto indica que el cambio de tipo de página afecta al rendimiento y que una taxonomía diseñada para noticias no representa bien todos los contenidos de la web.
+
+El principal aprendizaje del proyecto es que el problema no depende únicamente del modelo. También influyen:
+
+- la calidad y amplitud de la taxonomía;
+- el cambio de dominio entre fuentes;
+- la calidad de la anotación humana;
+- la disponibilidad de etiquetas reales para evaluar.
+
+Como recomendación final, planteamos un sistema híbrido: utilizar un clasificador clásico cuando trabaja en un dominio conocido y tiene alta confianza, y recurrir a un modelo generativo cuando el contenido es más diverso o está fuera del dominio de entrenamiento.
+
+Para medir impacto real de marketing sería necesario un experimento posterior, por ejemplo un A/B test con métricas como CTR o conversión.
 
 ## Autores
 
