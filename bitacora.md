@@ -416,3 +416,126 @@ de los 75 textos nuevos, el notebook las incluirá en estas tablas.
   menos en las noticias. La taxonomía periodística es el principal límite del
   sistema, y ampliarla (hogar, viajes, educación, empleo, relaciones) es la
   mejora más clara.
+
+## 2 de diciembre de 2026 — Hito final
+
+### Evolución del proyecto
+
+El proyecto ha ido evolucionando a partir del feedback recibido en cada entrega.
+
+- **Hito 1:** se trabajó únicamente con noticias y se comprobó que existía suficiente señal temática para distinguir categorías mediante preprocesamiento y TF-IDF.
+- **Hito 2:** se añadió WikiHow para salir parcialmente del dominio periodístico, se incorporó un modelo generativo para clasificar el contexto y generar anuncios y se introdujo una evaluación humana con dos anotadores.
+- **Hito final:** se amplió el corpus con nuevas fuentes, se añadió un modelo base supervisado, matrices de confusión, comparación entre modelos y fuentes y análisis estadístico.
+
+La pregunta de marketing se mantiene:
+
+**¿Podemos mostrar publicidad relevante según el contenido de una página web sin utilizar datos personales ni historial de navegación del usuario?**
+
+### Ampliación del corpus
+
+Siguiendo el feedback del Hito 2, se aumentó tanto el tamaño como la variedad del corpus.
+
+El corpus final contiene **3.406 documentos** procedentes de cinco fuentes:
+
+- 2.048 noticias.
+- 500 artículos de WikiHow.
+- 258 publicaciones de Reddit.
+- 300 hilos de Forocoches.
+- 300 páginas de blogs.
+
+Las nuevas fuentes introducen lenguaje más coloquial, opiniones personales, consultas, textos de distinta longitud y contenidos menos estructurados que las noticias.
+
+La muestra de evaluación pasó de 100 a **175 textos**, añadiendo 25 textos de Reddit, 25 de foros y 25 de blogs.
+
+### Pipeline final
+
+El flujo general del proyecto queda definido como:
+
+**ingesta → limpieza → representación → clasificación contextual → generación de anuncio → validación → evaluación → análisis comparativo**
+
+Los datos originales se conservan y los resultados derivados se almacenan en archivos separados para facilitar la reproducibilidad.
+
+### Representación y modelo base
+
+Para disponer de una línea base comparable con el modelo generativo se utilizó:
+
+**TF-IDF con unigramas y bigramas + Regresión Logística.**
+
+El clasificador se entrenó con las noticias etiquetadas del corpus.
+
+En las 50 noticias de la muestra de evaluación obtuvo:
+
+- Exactitud: **92 %**
+- F1 macro: **0,92**
+
+En un test adicional de 400 noticias obtuvo aproximadamente:
+
+- Exactitud: **93 %**
+- F1 macro: **0,93**
+
+### Modelo generativo
+
+Se mantuvo Claude Opus 5.5 como componente generativo.
+
+El modelo realiza dos tareas:
+
+1. asigna una categoría contextual;
+2. genera un anuncio breve relacionado con el contenido.
+
+Se utiliza el mismo prompt para todos los textos y se exige una salida estructurada:
+
+`CATEGORIA: ...`
+
+`ANUNCIO: ...`
+
+En las 50 noticias con etiqueta real, Claude obtuvo:
+
+- Exactitud: **82 %**
+- F1 macro: **0,79**
+
+### Comparación entre modelos
+
+Dentro del dominio periodístico, el modelo clásico obtiene mejores resultados que Claude:
+
+| Sistema | Exactitud | F1 macro |
+|---|---:|---:|
+| Claude | 82 % | 0,79 |
+| TF-IDF + Regresión Logística | 92 % | 0,92 |
+
+Sin embargo, la comparación mediante el test exacto de **McNemar** obtuvo:
+
+**p = 0,125**
+
+Por tanto, con una muestra de 50 noticias no existe suficiente evidencia estadística para afirmar que la diferencia observada sea significativa.
+
+Este resultado muestra que un modelo más complejo no tiene por qué ser siempre mejor. El clasificador supervisado aprende directamente las convenciones del dataset, mientras que Claude interpreta principalmente el significado del texto.
+
+### Matrices de confusión y análisis de errores
+
+Se añadieron matrices de confusión para estudiar no solo cuántos errores se producen, sino también entre qué categorías.
+
+Los errores del modelo generativo en noticias se concentran especialmente en categorías próximas entre sí, por ejemplo:
+
+- `economy` frente a `politics`;
+- `tech` frente a `sport`;
+- `military` frente a `tech`.
+
+Algunos casos son además discutibles porque la categoría original del dataset representa la sección periodística y no siempre el tema que parece más evidente al leer el texto.
+
+### Comparación entre fuentes
+
+El análisis por fuente muestra un cambio importante al salir del dominio periodístico.
+
+La confianza media del clasificador TF-IDF es aproximadamente:
+
+- news: **0,65**
+- WikiHow: **0,24**
+- Reddit: **0,18**
+- foro: **0,28**
+- blog: **0,21**
+
+También disminuye el acuerdo entre TF-IDF y Claude fuera de las noticias.
+
+Esto sugiere que un modelo supervisado entrenado únicamente con noticias pierde seguridad cuando cambia el tipo de contenido.
+
+No obstante, al no disponer de una etiqueta real para todas las fuentes externas, este análisis no permite
