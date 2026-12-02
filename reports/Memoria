@@ -1,0 +1,755 @@
+# Publicidad contextual basada en PLN  
+## Memoria final
+
+**Práctica 1 — Marketing**  
+**CUNEF Universidad · Curso 2026–2027**
+
+**Autores:**  
+Jaime Martínez Martínez  
+Isabella Fabani
+
+---
+
+## 1. Introducción y pregunta de marketing
+
+La publicidad digital puede apoyarse en información sobre el usuario, como su historial de navegación, sus intereses o su comportamiento previo. Frente a este enfoque, la publicidad contextual selecciona anuncios a partir del contenido que se está consumiendo en ese momento.
+
+Este proyecto estudia la posibilidad de aplicar técnicas de Procesamiento del Lenguaje Natural (PLN) para identificar automáticamente el contexto temático de una página web y generar publicidad relacionada con dicho contenido, sin construir un perfil individual del usuario.
+
+La pregunta de marketing que guía el proyecto es:
+
+**¿Podemos mostrar publicidad relevante según el contenido de una página web sin utilizar datos personales ni historial de navegación del usuario?**
+
+Desde la terminología del Tema 4, nuestro planteamiento se aproxima al **filtrado basado en contenido (content-based filtering)**, ya que la decisión publicitaria se basa en una representación del propio elemento textual. A diferencia de los sistemas tradicionales de personalización, no construimos un perfil del usuario a partir de sus interacciones.
+
+El proyecto se desarrolló de forma incremental:
+
+- **Hito 1:** representación textual y análisis de señal temática.
+- **Hito 2:** modelo generativo, generación de anuncios y evaluación humana.
+- **Hito final:** ampliación del dominio, línea base supervisada, matrices de confusión, comparación de sistemas y análisis estadístico.
+
+---
+
+## 2. Objetivo
+
+El objetivo general consiste en desarrollar y evaluar un sistema capaz de:
+
+1. analizar el contenido textual de una página;
+2. representar ese contenido mediante técnicas de PLN;
+3. identificar su temática principal;
+4. asignar una categoría contextual;
+5. generar un anuncio relacionado con el contenido;
+6. realizar estas tareas sin utilizar historial individual de navegación.
+
+El proyecto evalúa principalmente:
+
+- calidad de la clasificación temática;
+- relevancia percibida del anuncio;
+- acuerdo entre anotadores;
+- comparación entre una línea base supervisada y un modelo generativo;
+- comportamiento de los modelos ante un cambio de dominio.
+
+No se evalúa directamente el efecto causal sobre CTR, conversión, ventas o ingresos. Para responder a esa cuestión sería necesaria una fase experimental posterior.
+
+---
+
+## 3. Hito 1: representación textual y señal temática
+
+El primer hito trabajó con el dataset `mteb/SpanishNewsClassification`, compuesto por **2.048 noticias en español** distribuidas de forma prácticamente equilibrada entre 12 categorías.
+
+La unidad de análisis elegida fue el documento completo.
+
+### 3.1. Preprocesamiento
+
+El pipeline de preprocesamiento incluyó:
+
+- tokenización con spaCy;
+- conversión a minúsculas;
+- eliminación de stopwords;
+- conservación de las negaciones `no`, `nunca`, `jamás` y `sin`;
+- lematización;
+- eliminación de puntuación y espacios;
+- conservación de las cifras.
+
+El número total de tokens se redujo de aproximadamente **1.396.903 a 689.489**, una reducción del 50,6 %.
+
+El vocabulario pasó de **136.252 a 66.091 términos**, una reducción del 51,5 %.
+
+### 3.2. Representación TF-IDF
+
+Los documentos se representaron mediante **TF-IDF**.
+
+TF-IDF permite representar cada texto mediante un vector que da más importancia a los términos frecuentes dentro de un documento pero menos habituales en el resto del corpus.
+
+Esta representación permitió observar qué términos eran más característicos de cada categoría.
+
+Por ejemplo, los 15 términos con mayor TF-IDF de `sport` y `tech` presentaban únicamente un **13,3 % de solapamiento**.
+
+En `sport` aparecían términos relacionados con competición, como `partido`, `equipo`, `jugador` o `gol`.
+
+En `tech` predominaban términos como `dispositivo`, `apple`, `usuario` o `google`.
+
+El Hito 1 aportó así una primera evidencia de que los textos contienen una **señal temática discriminante** que puede utilizarse para clasificación contextual.
+
+### 3.3. Limitación del Hito 1
+
+La principal limitación era el **sesgo de dominio**, ya que todo el corpus estaba formado por noticias.
+
+Un sistema real de publicidad contextual debe enfrentarse a páginas mucho más heterogéneas.
+
+Esto motivó la ampliación progresiva del corpus.
+
+---
+
+## 4. Hito 2: clasificación contextual y generación de anuncios
+
+En el segundo hito se incorporaron **500 artículos de WikiHow en español**.
+
+El corpus pasó de 2.048 a **2.548 documentos**.
+
+Se extrajo un conjunto de evaluación de **100 textos**:
+
+- 50 noticias;
+- 50 artículos de WikiHow.
+
+---
+
+## 5. Componente generativo
+
+Se utilizó **Claude Opus 5.5** como componente generativo.
+
+Para cada documento, el modelo realizaba dos tareas:
+
+1. seleccionar una categoría contextual;
+2. generar un anuncio breve relacionado con el contenido.
+
+Las categorías permitidas fueron:
+
+- `alimentation`;
+- `astronomy`;
+- `economy`;
+- `fashion`;
+- `medicine`;
+- `military`;
+- `motor`;
+- `play`;
+- `politics`;
+- `religion`;
+- `sport`;
+- `tech`.
+
+El prompt exigía una salida estructurada:
+
+`CATEGORIA: <identificador>`
+
+`ANUNCIO: <texto del anuncio>`
+
+El anuncio debía estar escrito en español, ocupar una o dos frases y contener un máximo de 30 palabras.
+
+La generación se realizó mediante Claude en modo manual, utilizando el mismo prompt para todos los documentos.
+
+Las respuestas se almacenaron en el repositorio para poder repetir posteriormente la extracción y evaluación sin necesidad de volver a ejecutar el LLM.
+
+Las 100 respuestas presentaron un formato válido y utilizaron categorías pertenecientes a la lista permitida.
+
+---
+
+## 6. Evaluación humana y conjunto de referencia
+
+Siguiendo el enfoque del Tema 5, se utilizó **anotación independiente** por parte de dos personas.
+
+Se evaluaron dos variables.
+
+### Categoría correcta
+
+- `1`: la categoría representa adecuadamente el tema principal.
+- `0`: la categoría no representa adecuadamente el contenido.
+
+### Encaje del anuncio
+
+- `2`: encaje claro;
+- `1`: encaje parcial;
+- `0`: no encaja.
+
+Posteriormente se creó una **guía de anotación** con criterios y ejemplos para mejorar la consistencia.
+
+---
+
+## 7. Acuerdo entre anotadores
+
+Los resultados del Hito 2 fueron:
+
+| Métrica | Total | Noticias | WikiHow |
+|---|---:|---:|---:|
+| Acuerdo en categoría | 82 % | 86 % | 78 % |
+| Cohen's Kappa categoría | 0,15 | 0,00 | 0,25 |
+| Acuerdo en encaje | 84 % | 82 % | 86 % |
+| Kappa encaje | 0,16 | 0,00 | 0,30 |
+| Categoría correcta según ambos | 79 % | 86 % | 72 % |
+| Encaje medio | 1,90 | 1,91 | 1,89 |
+
+Uno de los resultados más importantes fue que un **porcentaje de acuerdo elevado no implicaba necesariamente una Kappa elevada**.
+
+La baja Kappa se relacionó con:
+
+- una fuerte concentración de respuestas positivas;
+- diferencias entre los criterios utilizados por los dos anotadores;
+- ambigüedad en determinados textos.
+
+Por tanto, la anotación humana no debe considerarse automáticamente un ground truth perfecto.
+
+Este resultado motivó la elaboración de `docs/guia_anotacion.md`.
+
+---
+
+## 8. Hito final: ampliación del corpus y cambio de dominio
+
+Siguiendo el feedback recibido, se amplió tanto el tamaño como la diversidad del corpus.
+
+El corpus final contiene **3.406 documentos en español**.
+
+| Fuente | Documentos |
+|---|---:|
+| Noticias | 2.048 |
+| WikiHow | 500 |
+| Reddit | 258 |
+| Forocoches | 300 |
+| Blogs | 300 |
+| **Total** | **3.406** |
+
+Las nuevas fuentes incorporan registros que estaban poco representados en el corpus original:
+
+- lenguaje coloquial;
+- variación regional del español;
+- opiniones;
+- consultas personales;
+- experiencias;
+- contenido menos estructurado.
+
+La muestra de evaluación pasó de 100 a **175 textos**, añadiendo:
+
+- 25 de Reddit;
+- 25 de Forocoches;
+- 25 de blogs.
+
+Los nuevos documentos se procesaron utilizando el mismo prompt del Hito 2 para mantener la comparabilidad metodológica.
+
+La segunda anotadora completó también los 75 textos nuevos. Sin embargo, la evaluación completa con dos anotadores no estaba cerrada para toda esta ampliación en el momento del análisis final.
+
+Por ello, las métricas de acuerdo y Kappa entre dos evaluadores utilizadas como referencia corresponden principalmente a los 100 casos originales.
+
+---
+
+## 9. Pipeline final
+
+El flujo general del sistema puede resumirse como:
+
+**ingesta → limpieza → representación → clasificación contextual → generación → validación → evaluación → análisis comparativo**
+
+Los datos originales se mantienen separados de los resultados derivados.
+
+Además, se conservan:
+
+- muestras utilizadas;
+- respuestas brutas del modelo generativo;
+- anotaciones humanas;
+- métricas;
+- figuras;
+- prompt;
+- requisitos del entorno;
+- decisiones metodológicas.
+
+---
+
+## 10. Línea base o baseline
+
+El Tema 5 define una **línea base o baseline** como un método sencillo aplicado sobre la misma tarea y los mismos datos, necesario para interpretar correctamente el rendimiento de modelos más complejos.
+
+Por esta razón, en el hito final se implementó:
+
+**TF-IDF + Regresión Logística**
+
+La representación utiliza unigramas y bigramas.
+
+El modelo se entrenó con las noticias etiquetadas, excluyendo las 50 noticias utilizadas posteriormente para la comparación directa.
+
+Esta línea base permite responder a una cuestión importante:
+
+**¿Aporta necesariamente una ventaja el modelo generativo frente a un método supervisado sencillo?**
+
+---
+
+## 11. Conjunto de referencia con etiqueta real
+
+Las noticias tienen una ventaja metodológica respecto a las demás fuentes: disponen de una **etiqueta temática real del dataset original**.
+
+Por ello, las 50 noticias de evaluación constituyen nuestro principal **conjunto de referencia** para comparar la clasificación de los sistemas.
+
+Esto permite evaluar el modelo generativo y la línea base sin depender exclusivamente del juicio humano.
+
+---
+
+## 12. Resultados del modelo generativo
+
+Sobre las 50 noticias del conjunto de referencia, Claude obtuvo:
+
+- **41 aciertos de 50**;
+- **82 % de exactitud**;
+- **F1 macro = 0,79**.
+
+Los nueve errores se concentraron principalmente en:
+
+- `economy`;
+- `tech`;
+- `military`.
+
+Las matrices de confusión permitieron estudiar no solo cuántos errores aparecían, sino también entre qué categorías se producían.
+
+Algunas confusiones frecuentes fueron:
+
+- `economy` frente a `politics`;
+- `tech` frente a `sport`;
+- `military` frente a `tech`.
+
+Algunos casos son semánticamente discutibles porque la categoría del dataset puede reflejar la sección periodística del medio y no necesariamente el tema que parece dominante al leer el documento.
+
+---
+
+## 13. Resultados de la línea base
+
+Los resultados fueron:
+
+| Sistema | Exactitud | F1 macro |
+|---|---:|---:|
+| Claude — 50 noticias | 82 % | 0,79 |
+| Baseline TF-IDF + Regresión Logística — mismas 50 noticias | 92 % | 0,92 |
+| Baseline TF-IDF + Regresión Logística — test adicional de 400 noticias | 93 % | 0,93 |
+
+En la comparación directa:
+
+- el baseline acertó seis noticias que Claude falló;
+- Claude acertó una noticia que el baseline falló.
+
+La diferencia observada fue de **10 puntos porcentuales de exactitud** a favor de la línea base.
+
+Este resultado muestra que un modelo más complejo no es necesariamente superior en todos los contextos.
+
+Dentro del dominio periodístico, la Regresión Logística puede aprender directamente las convenciones de etiquetado del dataset.
+
+---
+
+## 14. Incertidumbre en la comparación de sistemas
+
+No basta con observar una diferencia entre dos modelos. También debe analizarse la **incertidumbre en la comparación de sistemas**.
+
+Para comparar Claude y la línea base sobre las mismas 50 noticias se aplicó el **test exacto de McNemar**.
+
+El resultado fue:
+
+**p = 0,125**
+
+Por tanto, aunque observamos una diferencia de 10 puntos porcentuales a favor del baseline, con este tamaño de muestra **no encontramos evidencia estadísticamente suficiente para concluir que la diferencia sea significativa**.
+
+La conclusión adecuada es:
+
+**el baseline presenta mejores resultados observados dentro del dominio periodístico, pero la muestra no permite afirmar una superioridad estadísticamente demostrada.**
+
+---
+
+## 15. Matrices de confusión y análisis de errores
+
+Se utilizaron matrices de confusión para estudiar los patrones de error.
+
+Este análisis permitió detectar que varios errores aparecen entre categorías próximas semánticamente y no como asignaciones completamente arbitrarias.
+
+También se compararon las valoraciones de los anotadores con la etiqueta real.
+
+| Evaluador | Acuerdo con etiqueta real | Errores reales detectados de 9 | Aciertos marcados como error |
+|---|---:|---:|---:|
+| Anotador 1 | 72 % | 1 | 6 |
+| Anotadora 2 | 82 % | 0 | 0 |
+
+La anotadora 2 había aceptado todas las categorías generadas en noticias.
+
+El anotador 1 había señalado siete noticias como incorrectas, pero únicamente una de ellas coincidía con un error respecto a la etiqueta de referencia.
+
+Este resultado confirma que la calidad del conjunto de referencia y de la anotación es una parte fundamental de la evaluación.
+
+---
+
+## 16. Generalización y cambio de dominio
+
+El baseline supervisado fue entrenado exclusivamente con noticias.
+
+La confianza media del clasificador fue:
+
+| Fuente | Confianza media TF-IDF |
+|---|---:|
+| Noticias | 0,65 |
+| WikiHow | 0,24 |
+| Reddit | 0,18 |
+| Foro | 0,28 |
+| Blog | 0,21 |
+
+El acuerdo entre Claude y la línea base también disminuyó:
+
+| Fuente | Acuerdo LLM–TF-IDF |
+|---|---:|
+| Noticias | 86 % |
+| WikiHow | 44 % |
+| Reddit | 36 % |
+| Foro | 56 % |
+| Blog | 40 % |
+
+Estos resultados evidencian un problema de **generalización fuera del dominio de entrenamiento**.
+
+Cuando el baseline se aplica a WikiHow, Reddit, Forocoches o blogs:
+
+- su confianza disminuye;
+- aumenta el desacuerdo con Claude;
+- las predicciones se concentran más en determinadas categorías.
+
+No obstante, fuera de noticias no existe una etiqueta real equivalente que permita determinar cuál de los dos sistemas tiene mayor exactitud.
+
+Por tanto, no afirmamos que Claude sea objetivamente superior fuera del dominio.
+
+Lo que los datos permiten afirmar es que el baseline pierde confianza y que ambos modelos divergen más cuando cambia el tipo de texto.
+
+---
+
+## 17. Taxonomía y cobertura temática
+
+Uno de los aprendizajes más importantes es que el rendimiento del sistema no depende exclusivamente del modelo.
+
+Las 12 categorías fueron diseñadas originalmente para noticias.
+
+Cuando se incorporan otros tipos de páginas aparecen temas como:
+
+- educación;
+- empleo;
+- relaciones personales;
+- viajes;
+- hogar;
+- bricolaje;
+- mascotas;
+- vida cotidiana.
+
+Estos temas no tienen una categoría propia.
+
+Como consecuencia, algunas categorías funcionan como **categorías de refugio**.
+
+Por ejemplo:
+
+- `play` puede absorber manualidades o entretenimiento general;
+- `economy` puede absorber cuestiones de empleo o estudios;
+- `medicine` puede absorber determinados contenidos de bienestar.
+
+Esto demuestra que la **cobertura temática de la taxonomía** es una parte esencial del diseño de un sistema de recomendación contextual.
+
+---
+
+## 18. Intervalos de confianza mediante bootstrap
+
+Para complementar las estimaciones puntuales se utilizaron intervalos de confianza mediante **bootstrap**.
+
+En el criterio de categoría correcta según ambos anotadores:
+
+- noticias: **86 %**, IC 95 % aproximadamente **76–94 %**;
+- WikiHow: **72 %**, IC 95 % aproximadamente **58–84 %**.
+
+Aunque la estimación puntual es superior en noticias, los intervalos se solapan.
+
+Por ello, la diferencia debe interpretarse con cautela.
+
+El encaje medio de los anuncios fue prácticamente idéntico:
+
+- noticias: **1,91**;
+- WikiHow: **1,89**.
+
+Este resultado sugiere que la relevancia del anuncio puede mantenerse incluso cuando la categoría disponible no representa perfectamente el contenido.
+
+---
+
+## 19. Principales aprendizajes
+
+### 19.1. Una línea base es imprescindible
+
+El uso de una línea base permitió interpretar adecuadamente el resultado del modelo generativo.
+
+Sin baseline, un 82 % de exactitud podría parecer un resultado muy elevado.
+
+Al compararlo con una Regresión Logística sobre TF-IDF que alcanza un 92 %, la interpretación cambia.
+
+### 19.2. Más complejidad no implica mejor rendimiento
+
+Dentro del dominio periodístico, el baseline supervisado obtuvo mejores métricas observadas que Claude.
+
+Esto demuestra que un sistema sencillo y bien adaptado al dominio puede superar a un modelo generativo más general.
+
+### 19.3. La generalización depende del dominio
+
+El baseline presenta alta confianza en el dominio donde fue entrenado y una caída notable fuera de él.
+
+### 19.4. Las etiquetas pueden ser ambiguas
+
+Las etiquetas del dataset pueden representar convenciones editoriales y no siempre coincidir con la interpretación semántica más evidente.
+
+### 19.5. La anotación humana necesita criterios explícitos
+
+El acuerdo porcentual elevado del Hito 2 ocultaba diferencias importantes entre anotadores.
+
+La Kappa permitió detectar este problema.
+
+### 19.6. La taxonomía forma parte del sistema de marketing
+
+En publicidad contextual no basta con clasificar correctamente.
+
+Las categorías deben ser suficientemente útiles para decidir qué producto, servicio o mensaje publicitario resulta pertinente.
+
+---
+
+## 20. Relación con sistemas de recomendación
+
+Nuestro proyecto comparte la lógica del **filtrado basado en contenido** estudiado en el Tema 4.
+
+En lugar de utilizar el historial del usuario:
+
+**usuario → historial → perfil → recomendación**
+
+utilizamos:
+
+**página → contenido textual → contexto → publicidad**
+
+Por tanto, nuestra propuesta puede entenderse como una forma de **recomendación publicitaria contextual basada en contenido**, no como personalización conductual.
+
+---
+
+## 21. Recomendación final: arquitectura híbrida
+
+Los resultados indican que ningún sistema es claramente superior en todas las situaciones.
+
+Dentro del dominio periodístico:
+
+- la línea base supervisada obtiene mejores métricas observadas;
+- presenta mayor confianza;
+- aprende las convenciones concretas de etiquetado.
+
+Fuera del dominio:
+
+- su confianza cae;
+- aumenta el desacuerdo con el modelo generativo;
+- aparecen más casos ambiguos.
+
+Por ello proponemos, como línea futura, una **arquitectura híbrida**:
+
+- utilizar la línea base supervisada cuando el contenido pertenece a un dominio conocido y la confianza es alta;
+- recurrir al LLM cuando el documento está fuera de dominio, la confianza es baja o el contenido resulta ambiguo.
+
+Esta arquitectura es una recomendación derivada de nuestros resultados, no una solución ya validada experimentalmente.
+
+---
+
+## 22. Recomendación sobre la taxonomía
+
+También recomendamos ampliar las 12 categorías actuales.
+
+Una taxonomía futura podría incorporar:
+
+- hogar y bricolaje;
+- educación;
+- empleo;
+- viajes;
+- relaciones personales;
+- mascotas.
+
+Otra posibilidad sería incorporar una categoría `otros` para evitar clasificaciones excesivamente forzadas.
+
+---
+
+## 23. Evaluación de marketing futura
+
+El sistema desarrollado evalúa principalmente la relevancia contextual.
+
+Sin embargo, una recomendación relevante no implica necesariamente un mejor resultado comercial.
+
+Para evaluar el impacto real sería necesario realizar un **A/B test**.
+
+Se podría comparar:
+
+**Grupo A — Control:** publicidad no contextual o estrategia actual.
+
+**Grupo B — Tratamiento:** publicidad seleccionada o generada mediante el sistema contextual.
+
+Las variables resultado podrían ser:
+
+- CTR;
+- tasa de conversión;
+- tiempo de interacción;
+- ingresos por impresión.
+
+Solo mediante este tipo de diseño experimental sería posible estimar un efecto causal sobre resultados de marketing.
+
+---
+
+## 24. Reproducibilidad y control de versiones
+
+Siguiendo el Tema 5, se buscó que el análisis fuera reproducible.
+
+El proyecto incorpora:
+
+- repositorio Git;
+- historial de commits;
+- `requirements.txt`;
+- semillas fijadas en procesos aleatorios;
+- notebooks ejecutados;
+- `contexto.py` con el prompt versionado;
+- respuestas generadas almacenadas en CSV;
+- archivos de anotación;
+- `docs/guia_anotacion.md`;
+- `docs/model_card.md`;
+- `bitacora.md`.
+
+El almacenamiento de las respuestas del LLM es especialmente importante porque una nueva llamada a un modelo generativo no garantiza necesariamente una salida idéntica.
+
+---
+
+## 25. Model card y documentación
+
+Se creó también una **model card** para documentar:
+
+- objetivo;
+- datos;
+- representación;
+- línea base;
+- modelo generativo;
+- métricas;
+- usos previstos;
+- usos no previstos;
+- riesgos;
+- limitaciones.
+
+Esta documentación permite distinguir entre lo que el sistema ha demostrado y lo que todavía requeriría evaluación adicional.
+
+---
+
+## 26. Limitaciones
+
+### Taxonomía
+
+Las 12 categorías proceden de un corpus periodístico y no cubren toda la diversidad temática de la web.
+
+### Sesgo del corpus
+
+Aunque se incorporaron cinco tipos de fuente, las noticias representan la mayor parte del corpus final.
+
+### Etiquetas de referencia
+
+Solo las noticias disponen de una categoría real comparable.
+
+### Cambio de dominio
+
+La línea base se entrenó con noticias y no puede asumirse que mantenga la misma precisión fuera de ese dominio.
+
+### Evaluación humana
+
+La Kappa obtenida en el Hito 2 muestra que los criterios de los anotadores no estaban completamente calibrados.
+
+### Evaluación ampliada
+
+La muestra final contiene 175 textos, pero la evaluación completa con dos anotadores no estaba finalizada para los 75 casos nuevos en el momento de cierre del análisis.
+
+### Variabilidad del LLM
+
+Un modelo generativo puede producir respuestas distintas ante ejecuciones diferentes.
+
+### Contenido sensible
+
+Reddit y Forocoches pueden contener lenguaje ofensivo o contenido poco adecuado para determinados anunciantes.
+
+### Información personal dentro de la página
+
+El sistema no utiliza historial ni construye perfiles individuales, pero una página web puede contener información personal publicada por su propio autor.
+
+### Ausencia de evaluación causal
+
+No se ha demostrado que el sistema aumente CTR, conversiones, ventas o ingresos.
+
+---
+
+## 27. Uso de inteligencia artificial generativa
+
+Claude Opus 5.5 se utilizó como componente del sistema para:
+
+- clasificación contextual;
+- generación de anuncios.
+
+Las respuestas se almacenaron en el repositorio para permitir la reproducción del análisis.
+
+También se utilizaron herramientas de IA generativa como apoyo al desarrollo técnico, revisión de código, documentación e interpretación de resultados.
+
+Las decisiones metodológicas y las conclusiones finales fueron revisadas por los integrantes del proyecto.
+
+---
+
+## 28. Reparto del trabajo
+
+### Jaime
+
+- ampliación del corpus con Reddit, Forocoches y blogs;
+- desarrollo del notebook de ampliación y analítica comparativa;
+- implementación de la línea base TF-IDF + Regresión Logística;
+- matrices de confusión;
+- comparación de modelos y pruebas estadísticas;
+- participación como anotador 1.
+
+### Isabella
+
+- participación como anotadora 2;
+- evaluación de los textos de la ampliación;
+- revisión de resultados;
+- documentación del proyecto final;
+- creación de la guía de anotación;
+- creación de la model card;
+- actualización del README y de la bitácora;
+- interpretación de resultados;
+- preparación de la presentación final.
+
+Ambos integrantes participaron en la definición de la pregunta de marketing, la discusión de los resultados y las principales decisiones metodológicas.
+
+---
+
+## 29. Conclusiones
+
+El proyecto comenzó preguntándose si el texto de una página podía proporcionar suficiente información para seleccionar publicidad relevante sin utilizar información histórica del usuario.
+
+En el Hito 1, la representación TF-IDF permitió comprobar que existía una señal temática clara en los documentos.
+
+En el Hito 2, el modelo generativo permitió pasar de la representación textual a una aplicación concreta: clasificar el contexto y generar publicidad relacionada.
+
+La evaluación humana mostró que el anuncio suele mantener un buen encaje, pero también reveló problemas de calibración entre anotadores y limitaciones en la taxonomía.
+
+En el hito final se incorporó una **línea base supervisada**, un **conjunto de referencia con etiqueta real**, matrices de confusión y técnicas para analizar la **incertidumbre en la comparación de sistemas**.
+
+Sobre las mismas 50 noticias:
+
+- Claude obtuvo **82 % de exactitud y F1 macro 0,79**;
+- TF-IDF + Regresión Logística obtuvo **92 % y F1 macro 0,92**.
+
+La diferencia observada favorece al baseline, pero el test exacto de McNemar obtuvo **p = 0,125**, por lo que no se dispone de evidencia suficiente para considerar estadísticamente significativa esa diferencia con la muestra utilizada.
+
+El análisis de cambio de dominio mostró además que la confianza del clasificador supervisado disminuye de **0,65 en noticias** a valores entre aproximadamente **0,18 y 0,28** en las nuevas fuentes.
+
+Por tanto, el aprendizaje principal es que el rendimiento de un sistema de PLN aplicado a marketing depende simultáneamente de:
+
+- la representación;
+- el modelo;
+- el conjunto de entrenamiento;
+- el dominio;
+- la taxonomía;
+- el conjunto de referencia;
+- la calidad de la anotación;
+- las métricas utilizadas.
+
+Como recomendación final proponemos evolucionar hacia una **arquitectura híbrida**, ampliar la taxonomía y evaluar posteriormente el impacto mediante experimentación A/B.
+
+Desde el punto de vista de marketing, el proyecto muestra que es posible utilizar el **contenido de la página como señal principal para una recomendación publicitaria contextual**, reduciendo la dependencia del historial individual del usuario.
